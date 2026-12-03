@@ -3,8 +3,8 @@
 # Attribution: iKeLee / luestr/ProxyResource; CC BY-NC-SA 4.0.
 # License: https://github.com/luestr/ProxyResource/blob/main/LICENSE
 # Change: normalize grammar; remove Meta-covered entries (Claude and Cursor merged into AI-Meta).
-# Rules: 159
-# Content SHA-256: a7be8a7ea99d38430777dabdfaf99edf6bff2d41ded822d131f96e509f470664
+# Rules: 158
+# Content SHA-256: e1b493b42db804a5cefa644d267194fcdaa2de1e7cbc07c1ea534e0b0b18eb78
 
 AND,((DOMAIN-KEYWORD,antigravity-auto-updater-),(DOMAIN-SUFFIX,run.app))
 AND,((DOMAIN-KEYWORD,openaicom-api-),(DOMAIN-SUFFIX,azurefd.net))
@@ -55,7 +55,6 @@ DOMAIN,api.jalapeno-cloud.ai
 DOMAIN,api.kilo.ai
 DOMAIN,api.koscompute.com
 DOMAIN,api.lab.vispark.in
-DOMAIN,api.llama.com
 DOMAIN,api.llmgateway.io
 DOMAIN,api.llmtech.eu
 DOMAIN,api.longcat.chat
