@@ -1,12 +1,12 @@
 # Public routing rules for Loon and mihomo. Generated; do not edit.
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/9f2b7462c7508ad85a1137e70d502b783c89794d/geo/geosite/classical/google.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/google.list
 # Attribution: MetaCubeX/meta-rules-dat; underlying domain data: v2fly/domain-list-community.
 # Licenses: https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE
 # https://github.com/v2fly/domain-list-community/blob/master/LICENSE
 # Change: remove YouTube and Drive/Photos content (HighTraffic.list) and AI hosts (AI-Meta / AI-Kelee).
 # Change: drop two Google Play download regexes covered by published suffix rules.
-# Rules: 674
-# Content SHA-256: 3d542c4abf15bfd394b551a34b2164d01ad475749c701e6862ac54414209ef74
+# Rules: 675
+# Content SHA-256: b9377d891e40e7050b419002c8431b57ff5dbc7887faf9889b3b3b1044ca246d
 
 DOMAIN,apps5.oingo.com
 DOMAIN,avail.googleflights.net
@@ -201,6 +201,7 @@ DOMAIN-SUFFIX,docs.new
 DOMAIN-SUFFIX,doubleclick-cn.net
 DOMAIN-SUFFIX,doubleclick.cn
 DOMAIN-SUFFIX,doubleclick.com
+DOMAIN-SUFFIX,doubleclick.ne.jp
 DOMAIN-SUFFIX,doubleclick.net
 DOMAIN-SUFFIX,episodic.com
 DOMAIN-SUFFIX,fastlane.ci

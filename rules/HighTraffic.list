@@ -1,8 +1,8 @@
 # Public routing rules for Loon and mihomo. Generated; do not edit.
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/e11abe987d686ab803ba4f7cd018324852a6befd/geo/geosite/classical/youtube.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/e11abe987d686ab803ba4f7cd018324852a6befd/geo/geosite/classical/twitch.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/e11abe987d686ab803ba4f7cd018324852a6befd/geo/geosite/classical/tiktok.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/e11abe987d686ab803ba4f7cd018324852a6befd/geo/geosite/classical/github.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/youtube.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/twitch.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/tiktok.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/github.list
 # Attribution: MetaCubeX/meta-rules-dat; underlying domain data: v2fly/domain-list-community.
 # Licenses: https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE
 # https://github.com/v2fly/domain-list-community/blob/master/LICENSE
@@ -10,8 +10,8 @@
 # Additions: Google Drive / Photos file content hosts and GitHub download hosts.
 # https://github.com/lich13/loon-ai-rules#high-traffic
 # Change: entries already in AI-Meta / AI-Kelee are left there.
-# Rules: 294
-# Content SHA-256: eb5530c8955d8711ee4dcbc3c60e4fce7db01086c0e5d91eb85c823697ed7e78
+# Rules: 295
+# Content SHA-256: 07084ddb9754f2aa2443341de06a1f0de7bc106e688a81e9d7163bc06846af5f
 
 AND,((DOMAIN-KEYWORD,-docs),(DOMAIN-SUFFIX,googleusercontent.com))
 DOMAIN,codeload.github.com
@@ -138,6 +138,7 @@ DOMAIN-SUFFIX,wide-youtube.l.google.com
 DOMAIN-SUFFIX,withyoutube.com
 DOMAIN-SUFFIX,youtu.be
 DOMAIN-SUFFIX,youtube
+DOMAIN-SUFFIX,youtube-3rd-party.com
 DOMAIN-SUFFIX,youtube-nocookie.com
 DOMAIN-SUFFIX,youtube-ui.l.google.com
 DOMAIN-SUFFIX,youtube.ae
