@@ -61,6 +61,57 @@ CURSOR_EXTRA = (
     "DOMAIN-SUFFIX,cursorvm.com",
     "DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com",
 )
+# AI suffixes over the reviewed download hosts; the vendors' sites, APIs and sign-in stay in AI.
+AI_DOWNLOAD_PARENTS = (
+    "DOMAIN-SUFFIX,hf.co",
+    "DOMAIN-SUFFIX,huggingface.co",
+    "DOMAIN-SUFFIX,oaistatic.com",
+    "DOMAIN-SUFFIX,codeium.com",
+    "DOMAIN-SUFFIX,codeiumdata.com",
+    "DOMAIN-SUFFIX,kiro.dev",
+    "DOMAIN-SUFFIX,lmstudio.ai",
+)
+DOWNLOAD_DOMAINS = tuple(rule.split(",", 1)[1] for rule in generator.AI_DOWNLOAD_HOSTS)
+# Same-vendor sign-in, API and web hosts (and near misses) that must keep matching an AI list first.
+VENDOR_AI_DOMAINS = (
+    "api.anthropic.com", "claude.ai", "child.downloads.claude.ai", "chatgpt.com", "cdn.oaistatic.com",
+    "hf.co", "huggingface.co", "cas-server.xethub.hf.co", "other.cdn.hf.co", "cursor.com", "api2.cursor.sh",
+    "server.codeium.com", "app.kiro.dev", "lmstudio.ai",
+)
+# Published lists from before the AI download hosts moved; written by hand, not by this generator.
+PRE_MIGRATION_HIGH_TRAFFIC = (
+    "DOMAIN-SUFFIX,youtube.com",
+    "DOMAIN-SUFFIX,googlevideo.com",
+    "DOMAIN-SUFFIX,twitch.tv",
+    "DOMAIN-SUFFIX,tiktok.com",
+    "DOMAIN,objects.githubusercontent.com",
+    "DOMAIN,codeload.github.com",
+    "DOMAIN,drive.usercontent.google.com",
+)
+PRE_MIGRATION_AI_META = (
+    "DOMAIN-SUFFIX,anthropic.com",
+    "DOMAIN-SUFFIX,claude.ai",
+    "DOMAIN-SUFFIX,chatgpt.com",
+    "DOMAIN-SUFFIX,openai.com",
+    "DOMAIN-SUFFIX,oaistatic.com",
+    "DOMAIN-SUFFIX,hf.co",
+    "DOMAIN-SUFFIX,huggingface.co",
+    "DOMAIN-SUFFIX,cursor.com",
+    "DOMAIN-SUFFIX,cursorvm.com",
+    "DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com",
+    "DOMAIN-SUFFIX,codeium.com",
+    "DOMAIN-SUFFIX,codeiumdata.com",
+    "DOMAIN-SUFFIX,kiro.dev",
+    "DOMAIN-SUFFIX,lmstudio.ai",
+)
+PRE_MIGRATION_FILES = {
+    "HighTraffic.list": "# Public routing rules for Loon and mihomo. Generated; do not edit.\n"
+                        "# Change: entries already in AI-Meta / AI-Kelee are left there.\n"
+                        "# Rules: 7\n\n" + "\n".join(PRE_MIGRATION_HIGH_TRAFFIC) + "\n",
+    "AI-Meta.list": "# Public routing rules for Loon and mihomo. Generated; do not edit.\n"
+                    "# Additions: merge Cursor (hosted computers and exact download host).\n"
+                    "# Rules: 14\n\n" + "\n".join(PRE_MIGRATION_AI_META) + "\n",
+}
 KELEE_XAI_FALLBACKS = (
     "DOMAIN,api.grokusercontent.com",
 )
@@ -120,7 +171,7 @@ def source_text(lines):
 def valid_sources():
     """Independent public service expectations plus synthetic deduplication cases."""
     claude = source_text(CLAUDE_CORE)
-    ai = source_text(AI_CORE + AI_SYNTHETIC + XAI_CORE + CURSOR_CORE + CLAUDE_CORE + (
+    ai = source_text(AI_CORE + AI_SYNTHETIC + AI_DOWNLOAD_PARENTS + XAI_CORE + CURSOR_CORE + CLAUDE_CORE + (
         "DOMAIN,api.anthropic.com",
         "DOMAIN,download.claude.app",
         "DOMAIN,api.provider-0.example.invalid",
@@ -171,6 +222,11 @@ class FixtureFetch:
         if isinstance(response, Exception):
             raise response
         return response
+
+
+def first_hit(rules, domain):
+    """The list a client matches first (LIST_ORDER), or None."""
+    return next((name for name in generator.LIST_ORDER if generator.domain_matches(rules[name], domain)), None)
 
 
 def snapshot(directory):
@@ -414,7 +470,8 @@ class BuildRulesTests(OfflineTestCase):
                               + REVIEWED_NETWORKS + CLAUDE_COMPATIBILITY_RULES)
         self.assertEqual(
             built["AI-Meta.list"],
-            sorted(set(AI_CORE + AI_SYNTHETIC + XAI_CORE + CURSOR_CORE + CURSOR_EXTRA[:1]) | expected_claude),
+            sorted(set(AI_CORE + AI_SYNTHETIC + AI_DOWNLOAD_PARENTS + XAI_CORE + CURSOR_CORE + CURSOR_EXTRA[:1])
+                   | expected_claude),
         )
         self.assertEqual(built["AI-Kelee.list"], sorted(KELEE_ADDITIONS + KELEE_XAI_FALLBACKS + ("DOMAIN,api.github.com",)))
         self.assertTrue(expected_claude.issubset(built["AI-Meta.list"]))
@@ -721,6 +778,169 @@ class TrafficListTests(OfflineTestCase):
                     generator.build_rules(**sources)
 
 
+class AiDownloadHostTests(OfflineTestCase):
+    def assert_download_hosts_hit(self, rules, expected):
+        for domain in DOWNLOAD_DOMAINS:
+            with self.subTest(download=domain):
+                self.assertEqual(first_hit(rules, domain), expected)
+        for domain in VENDOR_AI_DOMAINS:
+            with self.subTest(vendor=domain):
+                self.assertIn(first_hit(rules, domain), ("AI-Meta.list", "AI-Kelee.list"))
+
+    def test_reviewed_download_hosts_are_exact_vendor_hosts_covered_by_ai(self):
+        self.assertEqual(len(set(generator.AI_DOWNLOAD_HOSTS)), len(generator.AI_DOWNLOAD_HOSTS))
+        for host in ("us.aws.cdn.hf.co", "us.gcp.cdn.hf.co", "downloads.cursor.com", "downloads.claude.ai",
+                     "persistent.oaistatic.com", "anysphere-binaries.s3.us-east-1.amazonaws.com"):
+            self.assertIn(host, DOWNLOAD_DOMAINS)
+        for host in ("cas-server.xethub.hf.co", "hf.co", "huggingface.co", "cdn.oaistatic.com", "claude.ai"):
+            self.assertNotIn(host, DOWNLOAD_DOMAINS)
+        sources = valid_sources()
+        before_split = generator.build_ai_meta(sources["meta_ai"], sources["meta_claude"], sources["meta_cursor"], [])
+        for rule in generator.AI_DOWNLOAD_HOSTS:
+            with self.subTest(rule=rule):
+                self.assertTrue(rule.startswith("DOMAIN,"))
+                self.assertEqual(generator.parse_rule(rule), rule)
+                self.assertEqual(generator.drop_matching({rule}, generator.HIGH_TRAFFIC_FORBIDDEN, "fixture",
+                                                         "entire shared domain", []), {rule})
+                self.assertTrue(generator.domain_matches(before_split, rule.split(",", 1)[1]))
+
+    def test_unreviewable_download_host_constant_fails_only_high_traffic(self):
+        for invalid in ("DOMAIN-SUFFIX,cdn.hf.co", "DOMAIN,s3.amazonaws.com", "DOMAIN,Downloads.Claude.ai"):
+            with self.subTest(rule=invalid):
+                with patch.object(generator, "AI_DOWNLOAD_HOSTS", generator.AI_DOWNLOAD_HOSTS + (invalid,)):
+                    rules, status, failures = generator.build_lists(valid_sources())
+                self.assertEqual(set(failures), {"HighTraffic.list"})
+                self.assertIn("AI download hosts", failures["HighTraffic.list"])
+                self.assertEqual(status["HighTraffic.list"], "missing")
+                self.assertEqual(first_hit(rules, "downloads.claude.ai"), "AI-Meta.list")
+
+    def test_download_hosts_first_hit_high_traffic_and_vendor_services_stay_in_ai(self):
+        warnings = []
+        built = generator.build_rules(**valid_sources(), warnings=warnings)
+        self.assert_download_hosts_hit(built, "HighTraffic.list")
+        for rule in generator.AI_DOWNLOAD_HOSTS:
+            with self.subTest(rule=rule):
+                self.assertIn(rule, built["HighTraffic.list"])
+                self.assertNotIn(rule, built["AI-Meta.list"] + built["AI-Kelee.list"])
+                self.assertFalse(any(rule in item for item in warnings), warnings)
+
+    def test_exact_ai_entries_move_and_an_ai_suffix_on_the_host_keeps_priority(self):
+        sources = valid_sources()
+        for name in ("meta_ai", "kelee"):
+            sources[name] = sources[name].replace("DOMAIN-SUFFIX,lmstudio.ai\n", "")
+        sources["kelee"] += "DOMAIN,installers.lmstudio.ai\n"
+        built = generator.build_rules(**sources)
+        self.assertEqual(first_hit(built, "installers.lmstudio.ai"), "HighTraffic.list")
+        self.assertNotIn("DOMAIN,installers.lmstudio.ai", built["AI-Kelee.list"])
+        self.assertIsNone(first_hit(built, "lmstudio.ai"))
+        # A Kelee suffix over the host is exempt like an AI-Meta suffix.
+        sources["kelee"] += "DOMAIN-SUFFIX,lmstudio.ai\n"
+        built = generator.build_rules(**sources)
+        self.assertEqual(first_hit(built, "installers.lmstudio.ai"), "HighTraffic.list")
+        self.assertEqual(first_hit(built, "lmstudio.ai"), "AI-Kelee.list")
+        # HighTraffic must still never capture an AI rule: a suffix on the download host itself wins.
+        host = CURSOR_EXTRA[1].split(",", 1)[1]
+        sources = valid_sources()
+        sources["meta_ai"] += f"DOMAIN-SUFFIX,{host}\n"
+        warnings = []
+        built = generator.build_rules(**sources, warnings=warnings)
+        self.assertEqual(first_hit(built, host), "AI-Meta.list")
+        self.assertNotIn(CURSOR_EXTRA[1], built["HighTraffic.list"])
+        self.assertIn(f"HighTraffic: dropped {CURSOR_EXTRA[1]}; it would capture AI rule DOMAIN-SUFFIX,{host}",
+                      warnings)
+
+    def test_reconcile_does_not_modify_its_candidates(self):
+        candidates = {
+            "HighTraffic.list": {"DOMAIN,downloads.claude.ai", CURSOR_EXTRA[1], "DOMAIN-SUFFIX,twitch.tv"},
+            "AI-Meta.list": {"DOMAIN-SUFFIX,claude.ai", CURSOR_EXTRA[1]},
+            "AI-Kelee.list": {CURSOR_EXTRA[1], "DOMAIN,standalone.example.invalid"},
+            "GitHub.list": {"DOMAIN-SUFFIX,github.com"},
+            "Google.list": {"DOMAIN-SUFFIX,google.com"},
+        }
+        before = {name: set(rules) for name, rules in candidates.items()}
+        result = generator.reconcile(candidates, [])
+        self.assertEqual(candidates, before)
+        self.assertEqual(result["HighTraffic.list"], before["HighTraffic.list"])
+        self.assertEqual(result["AI-Meta.list"], {"DOMAIN-SUFFIX,claude.ai"})
+        self.assertEqual(result["AI-Kelee.list"], {"DOMAIN,standalone.example.invalid"})
+        generator.verify_invariants(result)
+
+    def test_download_hosts_stay_in_ai_when_high_traffic_cannot_be_rebuilt(self):
+        pre_migration = {"HighTraffic.list": set(PRE_MIGRATION_HIGH_TRAFFIC)}
+        cases = (
+            ("source failed, previous kept", None, pre_migration, "kept", "source unavailable"),
+            ("source failed, nothing to keep", None, {}, "missing", "source unavailable"),
+            ("count check failed, previous kept", 10_000, pre_migration, "kept", "too few rules"),
+            ("count check failed, nothing to keep", 10_000, {}, "missing", "too few rules"),
+        )
+        for label, minimum, previous, state, reason in cases:
+            with self.subTest(case=label):
+                sources = valid_sources()
+                if minimum is None:
+                    sources["meta_youtube"] = None
+                with patch.dict(generator.MIN_RULES, {"HighTraffic.list": minimum or 50}):
+                    rules, status, failures = generator.build_lists(sources, previous, [])
+                self.assertEqual(set(failures), {"HighTraffic.list"})
+                self.assertIn(reason, failures["HighTraffic.list"])
+                self.assertEqual(status["HighTraffic.list"], state)
+                self.assertEqual(status["AI-Meta.list"], "built")
+                self.assert_download_hosts_hit(rules, "AI-Meta.list")
+                self.assertIn(CURSOR_EXTRA[1], rules["AI-Meta.list"])
+                generator.verify_invariants(rules)
+
+    def test_kept_pre_migration_ai_meta_loses_download_hosts_to_rebuilt_high_traffic(self):
+        sources = valid_sources()
+        sources["meta_cursor"] = None
+        warnings = []
+        rules, status, failures = generator.build_lists(
+            sources, {"AI-Meta.list": set(PRE_MIGRATION_AI_META)}, warnings)
+        self.assertEqual(set(failures), {"AI-Meta.list"})
+        self.assertEqual(status["AI-Meta.list"], "kept")
+        self.assertEqual(status["HighTraffic.list"], "built")
+        self.assert_download_hosts_hit(rules, "HighTraffic.list")
+        self.assertNotIn(CURSOR_EXTRA[1], rules["AI-Meta.list"])
+        self.assertEqual(set(rules["AI-Meta.list"]), set(PRE_MIGRATION_AI_META) - {CURSOR_EXTRA[1]})
+        self.assertIn("AI-Meta.list: previous version kept; removed 1 rules now owned by another list", warnings)
+
+    def write_pre_migration(self, output):
+        output.mkdir(parents=True)
+        for name, text in PRE_MIGRATION_FILES.items():
+            (output / name).write_text(text, encoding="utf-8")
+
+    def test_pre_migration_files_are_rewritten_with_the_split_and_new_headers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "rules"
+            self.write_pre_migration(output)
+            report = generator.update(output, FixtureFetch())
+            self.assertTrue(report.ok)
+            self.assert_download_hosts_hit(report.rules, "HighTraffic.list")
+            high = (output / "HighTraffic.list").read_text(encoding="utf-8")
+            ai_meta = (output / "AI-Meta.list").read_text(encoding="utf-8")
+            self.assertIn("# Additions: reviewed AI download hosts (moved out of AI-Meta / AI-Kelee).\n", high)
+            self.assertIn("# Change: other entries already in AI-Meta / AI-Kelee are left there.\n", high)
+            for rule in generator.AI_DOWNLOAD_HOSTS:
+                self.assertIn(rule + "\n", high.split("\n\n", 1)[1])
+            self.assertNotIn(CURSOR_EXTRA[1], ai_meta)
+            self.assertNotIn("exact download host", ai_meta)
+            self.assertIn("https://github.com/lich13/loon-ai-rules#ai-download-hosts", ai_meta)
+
+    def test_high_traffic_fallback_keeps_the_pre_migration_files_routing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "rules"
+            self.write_pre_migration(output)
+            before = (output / "HighTraffic.list").read_bytes()
+            fetch = FixtureFetch()
+            fetch.responses[next(url for url in fetch.responses if url.endswith("/youtube.list"))] = \
+                generator.RuleError("fixture download failed")
+            report = generator.update(output, fetch)
+            self.assertEqual(set(report.failures), {"HighTraffic.list"})
+            self.assertEqual(report.status["HighTraffic.list"], "kept")
+            self.assertEqual((output / "HighTraffic.list").read_bytes(), before)
+            self.assert_download_hosts_hit(report.rules, "AI-Meta.list")
+            body = (output / "AI-Meta.list").read_text(encoding="utf-8").split("\n\n", 1)[1]
+            self.assertIn(CURSOR_EXTRA[1] + "\n", body)
+
+
 class FetchTextTests(OfflineTestCase):
     def test_kelee_request_uses_the_compatible_loon_user_agent(self):
         content = b"DOMAIN,example.invalid\n"
@@ -957,6 +1177,9 @@ class UpdateTests(OfflineTestCase):
                         for upstream in ("youtube", "twitch", "tiktok", "github"):
                             self.assertIn(f"/{REVISION}/geo/geosite/classical/{upstream}.list", text)
                         self.assertIn("#high-traffic", text)
+                        self.assertIn("# Additions: reviewed AI download hosts (moved out of AI-Meta / AI-Kelee).\n"
+                                      "# https://github.com/lich13/loon-ai-rules#ai-download-hosts\n", text)
+                        self.assertNotIn("# Change: entries already in AI-Meta", text)
                     elif name == "GitHub.list":
                         self.assertIn(f"/{REVISION}/geo/geosite/classical/github.list", text)
                     elif name == "Google.list":
@@ -968,6 +1191,9 @@ class UpdateTests(OfflineTestCase):
                         self.assertNotIn("/xai.list", text)
                         self.assertIn("# Compatibility:", text)
                         self.assertIn("https://github.com/lich13/loon-ai-rules#claude-compatibility", text)
+                        self.assertIn("# Additions: merge Cursor (hosted computers).\n", text)
+                        self.assertIn("https://github.com/lich13/loon-ai-rules#ai-download-hosts", text)
+                        self.assertNotIn("exact download host", text)
             self.assertEqual([path.name for path in Path(temporary).iterdir()], ["rules"])
 
     def test_regeneration_keeps_compatibility_rules_when_upstream_changes(self):
