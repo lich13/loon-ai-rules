@@ -415,6 +415,8 @@ def reconcile(candidates, warnings):
     Exception: reviewed AI download hosts present in this HighTraffic candidate move there. If HighTraffic
     could not be rebuilt and its kept version predates them, they stay in the AI lists."""
     downloads = set(AI_DOWNLOAD_HOSTS) & set(candidates["HighTraffic.list"])
+    # Exact AI entries moved to HighTraffic; other HighTraffic rules must still not capture them.
+    moved = downloads & (set(candidates["AI-Meta.list"]) | set(candidates["AI-Kelee.list"]))
     ai = set(compact_rules(set(candidates["AI-Meta.list"]) - downloads))
     kelee = set(compact_rules(rule for rule in set(candidates["AI-Kelee.list"]) - downloads
                               if not covered_by(rule, ai)))
@@ -425,7 +427,8 @@ def reconcile(candidates, warnings):
             warnings.append(f"HighTraffic: {rule} is already an AI rule; kept only in the AI lists")
             continue
         # HighTraffic is matched first, so a broader rule must not capture any AI host.
-        shadowed = [other for other in ai_all if other.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))
+        guarded = ai_all if rule in downloads else ai_all | moved
+        shadowed = [other for other in guarded if other.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))
                     and domain_matches({rule}, other.split(",", 1)[1])]
         if shadowed:
             warnings.append(f"HighTraffic: dropped {rule}; it would capture AI rule {sorted(shadowed)[0]}")

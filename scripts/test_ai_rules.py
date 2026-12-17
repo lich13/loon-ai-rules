@@ -849,6 +849,22 @@ class AiDownloadHostTests(OfflineTestCase):
         self.assertIn(f"HighTraffic: dropped {CURSOR_EXTRA[1]}; it would capture AI rule DOMAIN-SUFFIX,{host}",
                       warnings)
 
+    def test_broad_high_traffic_suffix_over_a_moved_host_is_still_dropped(self):
+        host = CURSOR_EXTRA[1].split(",", 1)[1]
+        sources = valid_sources()
+        sources["meta_youtube"] += "DOMAIN-SUFFIX,s3.us-east-1.amazonaws.com\n"
+        warnings = []
+        built = generator.build_rules(**sources, warnings=warnings)
+        self.assertNotIn("DOMAIN-SUFFIX,s3.us-east-1.amazonaws.com", built["HighTraffic.list"])
+        self.assertIn(f"HighTraffic: dropped DOMAIN-SUFFIX,s3.us-east-1.amazonaws.com; it would capture AI rule "
+                      f"{CURSOR_EXTRA[1]}", warnings)
+        for domain in ("s3.us-east-1.amazonaws.com", "other.s3.us-east-1.amazonaws.com",
+                       "other-binaries.s3.us-east-1.amazonaws.com"):
+            with self.subTest(domain=domain):
+                self.assertNotEqual(first_hit(built, domain), "HighTraffic.list")
+        self.assertEqual(first_hit(built, host), "HighTraffic.list")
+        self.assertEqual(built["HighTraffic.list"], generator.build_rules(**valid_sources())["HighTraffic.list"])
+
     def test_reconcile_does_not_modify_its_candidates(self):
         candidates = {
             "HighTraffic.list": {"DOMAIN,downloads.claude.ai", CURSOR_EXTRA[1], "DOMAIN-SUFFIX,twitch.tv"},
