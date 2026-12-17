@@ -286,10 +286,19 @@ class BuildRulesTests(OfflineTestCase):
         self.assertNotIn("Claude.list", built)
 
     def test_cursor_core_and_approved_additions_are_merged_into_ai_meta(self):
-        built = generator.build_rules(**valid_sources())
+        sources = valid_sources()
+        # Source integrity is still checked by the AI-Meta builder, download host included.
+        merged = generator.build_ai_meta(sources["meta_ai"], sources["meta_claude"], sources["meta_cursor"], [])
         for rule in CURSOR_CORE + CURSOR_EXTRA:
+            with self.subTest(merged=rule):
+                self.assertIn(rule, merged)
+        built = generator.build_rules(**sources)
+        for rule in CURSOR_CORE + CURSOR_EXTRA[:1]:
             with self.subTest(rule=rule):
                 self.assertIn(rule, built["AI-Meta.list"])
+        # The reviewed download host is published only in HighTraffic.
+        self.assertIn(CURSOR_EXTRA[1], built["HighTraffic.list"])
+        self.assertNotIn(CURSOR_EXTRA[1], built["AI-Meta.list"])
         self.assertNotIn("Cursor.list", built)
         self.assertEqual(set(built), set(generator.OUTPUT_NAMES))
 
@@ -304,7 +313,8 @@ class BuildRulesTests(OfflineTestCase):
                     self.assertFalse(generator.domain_matches(ai_meta, domain))
 
     def test_cursor_exact_download_host_does_not_expand_to_other_tenants(self):
-        ai_meta = generator.build_rules(**valid_sources())["AI-Meta.list"]
+        built = generator.build_rules(**valid_sources())
+        high = built["HighTraffic.list"]
         host = "anysphere-binaries.s3.us-east-1.amazonaws.com"
         other_tenants = (
             "amazonaws.com", "s3.us-east-1.amazonaws.com", "other.s3.us-east-1.amazonaws.com",
@@ -312,12 +322,13 @@ class BuildRulesTests(OfflineTestCase):
             "anysphere-binaries.s3.us-east-2.amazonaws.com",
             "child.anysphere-binaries.s3.us-east-1.amazonaws.com",
         )
-        self.assertIn("DOMAIN," + host, ai_meta)
-        self.assertNotIn("DOMAIN-SUFFIX," + host, ai_meta)
-        self.assertTrue(generator.domain_matches(ai_meta, host))
+        self.assertIn("DOMAIN," + host, high)
+        self.assertNotIn("DOMAIN-SUFFIX," + host, high)
+        self.assertTrue(generator.domain_matches(high, host))
         for domain in other_tenants:
-            with self.subTest(domain=domain):
-                self.assertFalse(generator.domain_matches(ai_meta, domain))
+            for name, rules in built.items():
+                with self.subTest(domain=domain, output=name):
+                    self.assertFalse(generator.domain_matches(rules, domain))
 
     def test_cursor_fallbacks_are_deduped_from_kelee_and_xai_stays_in_ai_outputs(self):
         built = generator.build_rules(**valid_sources())
@@ -326,7 +337,7 @@ class BuildRulesTests(OfflineTestCase):
             self.assertNotIn(rule, built["AI-Kelee.list"])
         self.assertFalse(any("cursor" in rule for rule in built["AI-Kelee.list"]))
         self.assertTrue(generator.domain_matches(built["AI-Kelee.list"], "api.github.com"))
-        for rule in XAI_CORE + CURSOR_CORE + CURSOR_EXTRA:
+        for rule in XAI_CORE + CURSOR_CORE + CURSOR_EXTRA[:1]:
             self.assertIn(rule, built["AI-Meta.list"])
         for rule in KELEE_XAI_FALLBACKS:
             self.assertIn(rule, built["AI-Kelee.list"])
@@ -403,7 +414,7 @@ class BuildRulesTests(OfflineTestCase):
                               + REVIEWED_NETWORKS + CLAUDE_COMPATIBILITY_RULES)
         self.assertEqual(
             built["AI-Meta.list"],
-            sorted(set(AI_CORE + AI_SYNTHETIC + XAI_CORE + CURSOR_CORE + CURSOR_EXTRA) | expected_claude),
+            sorted(set(AI_CORE + AI_SYNTHETIC + XAI_CORE + CURSOR_CORE + CURSOR_EXTRA[:1]) | expected_claude),
         )
         self.assertEqual(built["AI-Kelee.list"], sorted(KELEE_ADDITIONS + KELEE_XAI_FALLBACKS + ("DOMAIN,api.github.com",)))
         self.assertTrue(expected_claude.issubset(built["AI-Meta.list"]))

@@ -88,6 +88,41 @@ GITHUB_DOWNLOAD_HOSTS = (
     "DOMAIN,pkg-containers.githubusercontent.com",
     "DOMAIN-SUFFIX,ghcr.io",
 )
+# Reviewed AI download hosts: exact vendor hosts that serve only large binaries (no sign-in, API,
+# upload or region checks). They move out of AI-Meta / AI-Kelee into HighTraffic; the vendors'
+# sites, APIs and sign-in stay in the AI lists. https://github.com/lich13/loon-ai-rules#ai-download-hosts
+AI_DOWNLOAD_HOSTS = (
+    # Hugging Face file CDN: huggingface.co/<repo>/resolve/... redirects here (measured), and
+    # Xet reconstructions return xorb URLs here. cas-server.xethub.hf.co (Xet API) stays in AI.
+    "DOMAIN,us.aws.cdn.hf.co",
+    "DOMAIN,us.gcp.cdn.hf.co",
+    # Xet transfer service for signed xorb downloads: https://huggingface.co/docs/xet/download-protocol
+    "DOMAIN,transfer.xethub.hf.co",
+    # Earlier Hugging Face download CDNs (Xet bridge, LFS), still resolving to CloudFront:
+    # https://discuss.huggingface.co/t/how-to-get-a-list-of-all-huggingface-download-redirections-to-whitelist/30486
+    "DOMAIN,cas-bridge.xethub.hf.co",
+    "DOMAIN,cdn-lfs.hf.co",
+    "DOMAIN,cdn-lfs-us-1.hf.co",
+    "DOMAIN,cdn-lfs-eu-1.hf.co",
+    # Cursor app downloads, updates and extension downloads:
+    # https://docs.grok.com/build/agents-window/enterprise/network-configuration
+    "DOMAIN,downloads.cursor.com",
+    "DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com",
+    # Claude Code installer / auto-updater and Claude Desktop updates:
+    # https://code.claude.com/docs/en/network-config#network-access-requirements
+    "DOMAIN,downloads.claude.ai",
+    # ChatGPT / Codex desktop installers and Sparkle updates (linked from https://openai.com/codex/).
+    # cdn.oaistatic.com serves the web app and stays in AI.
+    "DOMAIN,persistent.oaistatic.com",
+    # Windsurf installers / updates returned by windsurf-stable.codeium.com/api/update (measured).
+    "DOMAIN,windsurf-stable.codeiumdata.com",
+    # Kiro auto-updates and installers: https://kiro.dev/docs/privacy-and-security/firewalls/
+    "DOMAIN,prod.download.desktop.kiro.dev",
+    # Kiro Crew desktop installers linked from https://kiro.dev/downloads/
+    "DOMAIN,download.crew.kiro.dev",
+    # LM Studio installers: lmstudio.ai/download/latest/<os>/<arch> redirects here (measured).
+    "DOMAIN,installers.lmstudio.ai",
+)
 # Exact storage hosts taken from MetaCubeX github.list and moved to HighTraffic.
 GITHUB_MOVED_RE = re.compile(
     r"DOMAIN,(?:github-production-[a-z0-9-]+\.s3\.amazonaws\.com|github-cloud\.s3\.amazonaws\.com"
@@ -343,7 +378,11 @@ def build_high_traffic(meta_youtube, meta_twitch, meta_tiktok, meta_github, warn
         require(rules, domains, f"{source}: source lost required domains")
         high |= drop_matching(rules, HIGH_TRAFFIC_FORBIDDEN, source, "entire shared domain", warnings)
     high |= github_storage(parse_github(meta_github, warnings))
-    return high | set(GOOGLE_CONTENT_HOSTS) | set(GITHUB_DOWNLOAD_HOSTS)
+    downloads = set(AI_DOWNLOAD_HOSTS)
+    if not all(rule.startswith("DOMAIN,") and parse_rule(rule) == rule for rule in downloads) or drop_matching(
+            downloads, HIGH_TRAFFIC_FORBIDDEN, "AI download hosts", "entire shared domain", warnings) != downloads:
+        raise RuleError("AI download hosts must be normalized exact hosts outside shared domains")
+    return high | set(GOOGLE_CONTENT_HOSTS) | set(GITHUB_DOWNLOAD_HOSTS) | downloads
 
 
 def build_github(meta_github, warnings):
@@ -371,13 +410,18 @@ BUILDERS = {
 
 
 def reconcile(candidates, warnings):
-    """Apply cross-list precedence: AI always wins; otherwise the earlier list in client order keeps a rule."""
-    ai = set(compact_rules(candidates["AI-Meta.list"]))
-    kelee = set(compact_rules(rule for rule in candidates["AI-Kelee.list"] if not covered_by(rule, ai)))
+    """Apply cross-list precedence: AI always wins; otherwise the earlier list in client order keeps a rule.
+
+    Exception: reviewed AI download hosts present in this HighTraffic candidate move there. If HighTraffic
+    could not be rebuilt and its kept version predates them, they stay in the AI lists."""
+    downloads = set(AI_DOWNLOAD_HOSTS) & set(candidates["HighTraffic.list"])
+    ai = set(compact_rules(set(candidates["AI-Meta.list"]) - downloads))
+    kelee = set(compact_rules(rule for rule in set(candidates["AI-Kelee.list"]) - downloads
+                              if not covered_by(rule, ai)))
     ai_all = ai | kelee
     high = set()
     for rule in candidates["HighTraffic.list"]:
-        if covered_by(rule, ai_all):
+        if rule not in downloads and covered_by(rule, ai_all):
             warnings.append(f"HighTraffic: {rule} is already an AI rule; kept only in the AI lists")
             continue
         # HighTraffic is matched first, so a broader rule must not capture any AI host.
@@ -626,7 +670,9 @@ def render_artifacts(rules, commit):
             headers += ["# Change: github.list contributes only its exact S3 / Actions artifact storage hosts.",
                         "# Additions: Google Drive / Photos file content hosts and GitHub download hosts.",
                         "# https://github.com/lich13/loon-ai-rules#high-traffic",
-                        "# Change: entries already in AI-Meta / AI-Kelee are left there."]
+                        "# Additions: reviewed AI download hosts (moved out of AI-Meta / AI-Kelee).",
+                        "# https://github.com/lich13/loon-ai-rules#ai-download-hosts",
+                        "# Change: other entries already in AI-Meta / AI-Kelee are left there."]
         elif name == "GitHub.list":
             headers += [f"# Source: {META_RAW}/{commit}/geo/geosite/classical/github.list"]
             headers += meta_attribution
@@ -653,9 +699,11 @@ def render_artifacts(rules, commit):
                         "# https://platform.claude.com/docs/en/api/ip-addresses",
                         "# Compatibility: three exact Anthropic hosts; Sentry and Statsig domain suffixes.",
                         "# https://github.com/lich13/loon-ai-rules#claude-compatibility",
-                        "# Additions: merge Cursor (hosted computers and exact download host).",
+                        "# Additions: merge Cursor (hosted computers).",
                         "# https://prod.cursor.com/help/troubleshooting/sign-in-domains",
                         "# https://prod.cursor.com/docs/enterprise/network-configuration",
+                        "# Change: reviewed AI download hosts (Cursor, Claude, Hugging Face, ...) are in HighTraffic.list.",
+                        "# https://github.com/lich13/loon-ai-rules#ai-download-hosts",
                         "# Change: use the audited Azure keyword + suffix compatibility rule."]
         headers += [f"# Rules: {len(lines)}", f"# Content SHA-256: {hashlib.sha256(body.encode()).hexdigest()}"]
         result[name] = "\n".join(headers) + "\n\n" + body
