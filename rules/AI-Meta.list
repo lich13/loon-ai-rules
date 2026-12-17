@@ -10,12 +10,14 @@
 # https://platform.claude.com/docs/en/api/ip-addresses
 # Compatibility: three exact Anthropic hosts; Sentry and Statsig domain suffixes.
 # https://github.com/lich13/loon-ai-rules#claude-compatibility
-# Additions: merge Cursor (hosted computers and exact download host).
+# Additions: merge Cursor (hosted computers).
 # https://prod.cursor.com/help/troubleshooting/sign-in-domains
 # https://prod.cursor.com/docs/enterprise/network-configuration
+# Change: reviewed AI download hosts are published in HighTraffic.list when it carries them; otherwise they stay here.
+# https://github.com/lich13/loon-ai-rules#ai-download-hosts
 # Change: use the audited Azure keyword + suffix compatibility rule.
-# Rules: 245
-# Content SHA-256: 93d385c2fcad1691287e7841cd22135f2716b9477ae7e3982720d1ad67a152cd
+# Rules: 244
+# Content SHA-256: a011b52377be2cf47687c5cf92af194c86389934a5e8ab52c2717de7c2ee84b8
 
 AND,((DOMAIN-KEYWORD,chatgpt-async-webps-prod-),(DOMAIN-SUFFIX,webpubsub.azure.com))
 DOMAIN,ai.google.dev
@@ -31,7 +33,6 @@ DOMAIN,anthropic.com.cdn.cloudflare.net
 DOMAIN,antigravity-pa.googleapis.com
 DOMAIN,antigravity.googleapis.com
 DOMAIN,antigravity.static.usercontent.goog
-DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com
 DOMAIN,appsgenaiserver-pa.clients.google.com
 DOMAIN,appsgenaiserver-pa.clients6.google.com
 DOMAIN,appsgenaiserver-pa.googleapis.com

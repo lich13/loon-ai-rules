@@ -1,19 +1,26 @@
 # Public routing rules for Loon and mihomo. Generated; do not edit.
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/youtube.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/twitch.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/tiktok.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/github.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/76807ccacb0c5fa7fbaabd3653bd1b1071c7dc08/geo/geosite/classical/youtube.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/76807ccacb0c5fa7fbaabd3653bd1b1071c7dc08/geo/geosite/classical/twitch.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/76807ccacb0c5fa7fbaabd3653bd1b1071c7dc08/geo/geosite/classical/tiktok.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/76807ccacb0c5fa7fbaabd3653bd1b1071c7dc08/geo/geosite/classical/github.list
 # Attribution: MetaCubeX/meta-rules-dat; underlying domain data: v2fly/domain-list-community.
 # Licenses: https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE
 # https://github.com/v2fly/domain-list-community/blob/master/LICENSE
 # Change: github.list contributes only its exact S3 / Actions artifact storage hosts.
 # Additions: Google Drive / Photos file content hosts and GitHub download hosts.
 # https://github.com/lich13/loon-ai-rules#high-traffic
-# Change: entries already in AI-Meta / AI-Kelee are left there.
-# Rules: 295
-# Content SHA-256: 07084ddb9754f2aa2443341de06a1f0de7bc106e688a81e9d7163bc06846af5f
+# Additions: reviewed AI download hosts (moved out of AI-Meta / AI-Kelee).
+# https://github.com/lich13/loon-ai-rules#ai-download-hosts
+# Change: other entries already in AI-Meta / AI-Kelee are left there.
+# Rules: 310
+# Content SHA-256: 8c7889e0b3c7b1c01cb786e549dd4b4319abce22970b1bafdc06a4852a1c38a3
 
 AND,((DOMAIN-KEYWORD,-docs),(DOMAIN-SUFFIX,googleusercontent.com))
+DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com
+DOMAIN,cas-bridge.xethub.hf.co
+DOMAIN,cdn-lfs-eu-1.hf.co
+DOMAIN,cdn-lfs-us-1.hf.co
+DOMAIN,cdn-lfs.hf.co
 DOMAIN,codeload.github.com
 DOMAIN,d1g1f25tn8m2e6.cloudfront.net
 DOMAIN,d1m7jfoe9zdc1j.cloudfront.net
@@ -40,6 +47,9 @@ DOMAIN,d6tizftlrpuof.cloudfront.net
 DOMAIN,ddacn6pr5v0tl.cloudfront.net
 DOMAIN,dgeft87wbj63p.cloudfront.net
 DOMAIN,docs.googleusercontent.com
+DOMAIN,download.crew.kiro.dev
+DOMAIN,downloads.claude.ai
+DOMAIN,downloads.cursor.com
 DOMAIN,dqrpb9wgowsf5.cloudfront.net
 DOMAIN,drive.usercontent.google.com
 DOMAIN,ds0h3roq6wcgc.cloudfront.net
@@ -51,6 +61,7 @@ DOMAIN,github-production-repository-image-32fea6.s3.amazonaws.com
 DOMAIN,github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
 DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com
 DOMAIN,github-releases.githubusercontent.com
+DOMAIN,installers.lmstudio.ai
 DOMAIN,lh3.googleusercontent.com
 DOMAIN,lh4.googleusercontent.com
 DOMAIN,lh5.googleusercontent.com
@@ -59,8 +70,10 @@ DOMAIN,media.githubusercontent.com
 DOMAIN,objects.githubusercontent.com
 DOMAIN,p16-tiktok-dm-sticker-sign-sg.ibyteimg.com
 DOMAIN,p16-tiktokcdn-com.akamaized.net
+DOMAIN,persistent.oaistatic.com
 DOMAIN,photos.fife.usercontent.google.com
 DOMAIN,pkg-containers.githubusercontent.com
+DOMAIN,prod.download.desktop.kiro.dev
 DOMAIN,productionresultssa0.blob.core.windows.net
 DOMAIN,productionresultssa1.blob.core.windows.net
 DOMAIN,productionresultssa10.blob.core.windows.net
@@ -87,7 +100,11 @@ DOMAIN,roovza-launches.appsflyersdk.com
 DOMAIN,roovza.inapps.appsflyersdk.com
 DOMAIN,roovza.launches.appsflyersdk.com
 DOMAIN,roovza.skadsdk.appsflyersdk.com
+DOMAIN,transfer.xethub.hf.co
+DOMAIN,us.aws.cdn.hf.co
+DOMAIN,us.gcp.cdn.hf.co
 DOMAIN,video-downloads.googleusercontent.com
+DOMAIN,windsurf-stable.codeiumdata.com
 DOMAIN,yt3.googleusercontent.com
 DOMAIN-SUFFIX,bytedapm.com
 DOMAIN-SUFFIX,ext-twitch.tv
