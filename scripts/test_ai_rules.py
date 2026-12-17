@@ -104,6 +104,10 @@ PRE_MIGRATION_AI_META = (
     "DOMAIN-SUFFIX,kiro.dev",
     "DOMAIN-SUFFIX,lmstudio.ai",
 )
+AI_META_DOWNLOAD_HEADER = (
+    "# Change: reviewed AI download hosts are published in HighTraffic.list when it carries them;"
+    " otherwise they stay here.\n# https://github.com/lich13/loon-ai-rules#ai-download-hosts\n"
+)
 PRE_MIGRATION_FILES = {
     "HighTraffic.list": "# Public routing rules for Loon and mihomo. Generated; do not edit.\n"
                         "# Change: entries already in AI-Meta / AI-Kelee are left there.\n"
@@ -961,7 +965,7 @@ class AiDownloadHostTests(OfflineTestCase):
                 self.assertIn(rule + "\n", high.split("\n\n", 1)[1])
             self.assertNotIn(CURSOR_EXTRA[1], ai_meta)
             self.assertNotIn("exact download host", ai_meta)
-            self.assertIn("https://github.com/lich13/loon-ai-rules#ai-download-hosts", ai_meta)
+            self.assertIn(AI_META_DOWNLOAD_HEADER, ai_meta)
 
     def test_high_traffic_fallback_keeps_the_pre_migration_files_routing(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -976,8 +980,9 @@ class AiDownloadHostTests(OfflineTestCase):
             self.assertEqual(report.status["HighTraffic.list"], "kept")
             self.assertEqual((output / "HighTraffic.list").read_bytes(), before)
             self.assert_download_hosts_hit(report.rules, "AI-Meta.list")
-            body = (output / "AI-Meta.list").read_text(encoding="utf-8").split("\n\n", 1)[1]
+            header, body = (output / "AI-Meta.list").read_text(encoding="utf-8").split("\n\n", 1)
             self.assertIn(CURSOR_EXTRA[1] + "\n", body)
+            self.assertIn(AI_META_DOWNLOAD_HEADER, header + "\n")
 
 
 class FetchTextTests(OfflineTestCase):
@@ -1231,7 +1236,7 @@ class UpdateTests(OfflineTestCase):
                         self.assertIn("# Compatibility:", text)
                         self.assertIn("https://github.com/lich13/loon-ai-rules#claude-compatibility", text)
                         self.assertIn("# Additions: merge Cursor (hosted computers).\n", text)
-                        self.assertIn("https://github.com/lich13/loon-ai-rules#ai-download-hosts", text)
+                        self.assertIn(AI_META_DOWNLOAD_HEADER, text)
                         self.assertNotIn("exact download host", text)
             self.assertEqual([path.name for path in Path(temporary).iterdir()], ["rules"])
 

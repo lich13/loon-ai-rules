@@ -707,7 +707,8 @@ def render_artifacts(rules, commit):
                         "# Additions: merge Cursor (hosted computers).",
                         "# https://prod.cursor.com/help/troubleshooting/sign-in-domains",
                         "# https://prod.cursor.com/docs/enterprise/network-configuration",
-                        "# Change: reviewed AI download hosts (Cursor, Claude, Hugging Face, ...) are in HighTraffic.list.",
+                        "# Change: reviewed AI download hosts are published in HighTraffic.list when it carries them;"
+                        " otherwise they stay here.",
                         "# https://github.com/lich13/loon-ai-rules#ai-download-hosts",
                         "# Change: use the audited Azure keyword + suffix compatibility rule."]
         headers += [f"# Rules: {len(lines)}", f"# Content SHA-256: {hashlib.sha256(body.encode()).hexdigest()}"]
