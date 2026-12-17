@@ -27,7 +27,7 @@ GitHub Actions 每天北京时间 10:30 取源并校验，也可手动运行。M
 | 源中某条规则是不支持的类型、未审查的正则、未审查的 IP / ASN 或未知单段后缀 | 只跳过这一条并记录警告，列表照常发布 |
 | 上游混入共享域名（如整个 `github.com`、`googleapis.com`、`cloudfront.net`、Datadog 等遥测平台） | 只去掉这一条并记录警告 |
 | AI 与高流量冲突 | AI 优先（[AI 下载主机](#ai-download-hosts)除外），自动去掉或收窄高流量中的冲突条目并记录警告 |
-| 某个源下载失败、为空、大量行无法解析（超过 20% 且多于 5 行，例如拿到了校验页）、关键域名缺失，或去重后规则数过少 | 该列表沿用上次发布的版本，其他列表照常更新发布；运行最终标记为失败 |
+| 某个源下载失败、为空、大量行无法解析（超过 20% 且多于 5 行，例如拿到了校验页）、关键域名缺失，或去重后规则数过少（HighTraffic 不计 AI 下载主机） | 该列表沿用上次发布的版本，其他列表照常更新发布；运行最终标记为失败 |
 | 某列表没有可沿用的旧版本 | 该列表不发布，其他列表照常发布；运行最终标记为失败 |
 | 代码层面的意外错误（去重不变量被破坏等） | 不写入任何文件，运行失败 |
 
@@ -60,7 +60,11 @@ AI-Meta 另外精确匹配 `anthropic.auth0.com`、`anthropic-com.ghost.io`、`a
 
 ## Cursor 补充域名（并入 AI-Meta）
 
-根据 Cursor 官方[登录要求](https://prod.cursor.com/help/troubleshooting/sign-in-domains)和[网络要求](https://prod.cursor.com/docs/enterprise/network-configuration)，AI-Meta 额外包含 `cursorvm.com` 域名后缀，后缀规则覆盖多层子域名。官方下载域名 `downloads.cursor.com` 与 `anysphere-binaries.s3.us-east-1.amazonaws.com` 属于 [AI 下载主机](#ai-download-hosts)，发布在 HighTraffic；生成器仍检查 Cursor 来源完整（含这个 S3 精确域名），精确规则不扩展到其他 S3 服务。
+根据 Cursor 官方[登录要求](https://prod.cursor.com/help/troubleshooting/sign-in-domains)和[网络要求](https://prod.cursor.com/docs/enterprise/network-configuration)：
+
+- 上游 MetaCubeX `cursor` 必须以后缀形式提供 `cursor.com`、`cursor.sh`、`cursorapi.com`、`cursor-cdn.com` 四个域名，缺少任一即判失败，AI-Meta 沿用上次发布的版本。
+- `cursorvm.com` 后缀与 S3 精确主机 `anysphere-binaries.s3.us-east-1.amazonaws.com` 不来自上游，由生成器本地补入（`CURSOR_EXTRA`），合并后再检查这些 Cursor 规则都被 AI-Meta 覆盖。后缀规则覆盖多层子域名；S3 精确规则不扩展到其他 S3 服务。
+- 官方下载域名 `downloads.cursor.com`（位于 `cursor.com` 后缀之下）与上述 S3 主机属于 [AI 下载主机](#ai-download-hosts)：最终 HighTraffic 包含它们时只发布在 HighTraffic，否则留在 AI-Meta。
 
 <a id="high-traffic"></a>
 
@@ -78,7 +82,7 @@ AI-Meta 另外精确匹配 `anthropic.auth0.com`、`anthropic-com.ghost.io`、`a
 
 ### AI 下载主机（从 AI 产物移入 HighTraffic）
 
-只收同时满足以下条件的精确主机：提供模型权重、安装包、更新包等大文件；不承担登录、API、上传或地区判定；属于单一厂商而非共享平台；原本被 AI-Meta / AI-Kelee 覆盖。每个主机都按官方文档和实际下载跳转核实过。
+只收同时满足以下条件的精确主机：提供模型权重、安装包、更新包等大文件；不承担登录、API、上传或地区判定；属于单一厂商而非共享平台；原本被 AI-Meta / AI-Kelee 覆盖。每个主机都有官方文档或实际下载跳转作依据；Hugging Face 早期 CDN 只有文档、官方论坛说明与 DNS 依据，当前跳转未经过它们。
 
 | 主机 | 用途 |
 | --- | --- |
@@ -94,7 +98,9 @@ AI-Meta 另外精确匹配 `anthropic.auth0.com`、`anthropic-com.ghost.io`、`a
 
 同厂商的网站、登录与 API 仍在 AI 产物、走 AI服务：`huggingface.co` / `hf.co`（含 Xet API `cas-server.xethub.hf.co`）、`claude.ai` / `anthropic.com`、`chatgpt.com` / `openai.com` 及网页资源 `cdn.oaistatic.com`、`cursor.com` / `cursor.sh`、`codeium.com`、`kiro.dev`、`lmstudio.ai` 的其余子域名。HighTraffic 中的下载主机都是精确规则，不扩展到子域名，也不使用 `hf.co`、`amazonaws.com` 等整段后缀。
 
-只有本次 HighTraffic 确实包含某个下载主机时，生成器才把它从 AI-Meta / AI-Kelee 中去掉。HighTraffic 沿用尚不含这些主机的旧版本、没有可沿用版本或规则数检查失败时，它们仍留在 AI-Meta、走 AI服务，不会从所有列表中消失。若 AI 源出现以下载主机本身为后缀的规则，仍按 AI 优先去掉 HighTraffic 中对应条目并记录警告。
+下载主机的归属按最终 HighTraffic（本次新建或沿用的版本）是否包含该精确主机决定：包含则走 HighTraffic，并从 AI-Meta / AI-Kelee 中去掉完全相同的条目；不包含（例如沿用的旧版本还没有这些主机，或没有可沿用的版本）则留在 AI 产物、走 AI服务。留在 AI 产物的前提是 AI 上游仍以父后缀（如 `hf.co`、`claude.ai`、`oaistatic.com`）覆盖这些主机，Cursor 的 S3 主机则由生成器补入 AI-Meta；满足这一前提，它们才不会从所有列表中消失。HighTraffic 的规则数下限不计这些下载主机，避免它们掩盖上游缩水。
+
+AI 优先仍然成立：若 AI 源出现与下载主机同名的后缀规则（如 `DOMAIN-SUFFIX,anysphere-binaries.s3.us-east-1.amazonaws.com`），且去重后仍然保留，HighTraffic 中对应的下载主机会被去掉并记录警告，流量留在 AI。若 AI 已有更宽的父后缀（如 `claude.ai`），同名后缀 `downloads.claude.ai` 在去重时就被父后缀吸收，下载主机仍归 HighTraffic。HighTraffic 上游若出现会覆盖已移出主机的更宽后缀（如 `s3.us-east-1.amazonaws.com`），这条后缀同样会被去掉并记录警告，不会吃到其他 S3 租户。
 
 ## 来源与许可证
 

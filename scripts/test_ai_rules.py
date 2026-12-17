@@ -871,6 +871,17 @@ class AiDownloadHostTests(OfflineTestCase):
         self.assertIn(f"HighTraffic: dropped {CURSOR_EXTRA[1]}; it would capture AI rule DOMAIN-SUFFIX,{host}",
                       warnings)
 
+    def test_same_name_ai_suffix_under_a_parent_suffix_is_absorbed_and_the_host_moves(self):
+        sources = valid_sources()
+        sources["meta_ai"] += "DOMAIN-SUFFIX,downloads.claude.ai\n"
+        warnings = []
+        built = generator.build_rules(**sources, warnings=warnings)
+        self.assertNotIn("DOMAIN-SUFFIX,downloads.claude.ai", built["AI-Meta.list"])
+        self.assertEqual(first_hit(built, "downloads.claude.ai"), "HighTraffic.list")
+        self.assertEqual(first_hit(built, "child.downloads.claude.ai"), "AI-Meta.list")
+        self.assertFalse(any("downloads.claude.ai" in item for item in warnings), warnings)
+        self.assertEqual(built, generator.build_rules(**valid_sources()))
+
     def test_broad_high_traffic_suffix_over_a_moved_host_is_still_dropped(self):
         host = CURSOR_EXTRA[1].split(",", 1)[1]
         sources = valid_sources()
