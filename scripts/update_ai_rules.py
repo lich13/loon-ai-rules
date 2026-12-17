@@ -447,8 +447,10 @@ def check_list(name, rules):
     """Post-merge guards for a freshly built list; failure falls back to the published version."""
     if name == "AI-Kelee.list" and not rules:
         raise RuleError("incomplete AI sources: Kelee adds nothing beyond AI-Meta")
-    if len(rules) < MIN_RULES[name]:
-        raise RuleError(f"{name}: too few rules after cross-list deduplication ({len(rules)})")
+    # The fixed AI download hosts must not mask a collapsed HighTraffic upstream.
+    count = len(set(rules) - set(AI_DOWNLOAD_HOSTS)) if name == "HighTraffic.list" else len(rules)
+    if count < MIN_RULES[name]:
+        raise RuleError(f"{name}: too few rules after cross-list deduplication ({count})")
     if name == "GitHub.list":
         require(rules, ("github.com",), "GitHub list lost the main site")
     if name == "Google.list":

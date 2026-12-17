@@ -904,6 +904,29 @@ class AiDownloadHostTests(OfflineTestCase):
                 self.assertIn(CURSOR_EXTRA[1], rules["AI-Meta.list"])
                 generator.verify_invariants(rules)
 
+    def test_high_traffic_minimum_ignores_the_download_hosts(self):
+        baseline = generator.build_rules(**valid_sources())["HighTraffic.list"]
+        others = len(set(baseline) - set(generator.AI_DOWNLOAD_HOSTS))
+        synthetic = [line for line in YOUTUBE_CORE if line.endswith(".example.invalid")]
+        minimum = generator.MIN_RULES["HighTraffic.list"]
+        for count, state in ((minimum - 1, "kept"), (minimum, "built")):
+            with self.subTest(count=count):
+                removed = set(synthetic[:others - count])
+                self.assertEqual(len(removed), others - count)
+                sources = valid_sources()
+                sources["meta_youtube"] = source_text(line for line in YOUTUBE_CORE if line not in removed)
+                rules, status, failures = generator.build_lists(
+                    sources, {"HighTraffic.list": set(PRE_MIGRATION_HIGH_TRAFFIC)}, [])
+                self.assertEqual(status["HighTraffic.list"], state)
+                if state == "kept":
+                    self.assertIn(f"too few rules after cross-list deduplication ({count})",
+                                  failures["HighTraffic.list"])
+                    self.assertEqual(set(rules["HighTraffic.list"]), set(PRE_MIGRATION_HIGH_TRAFFIC))
+                    self.assertGreaterEqual(count + len(generator.AI_DOWNLOAD_HOSTS), minimum)
+                else:
+                    self.assertNotIn("HighTraffic.list", failures)
+                    self.assertEqual(len(set(rules["HighTraffic.list"]) - set(generator.AI_DOWNLOAD_HOSTS)), count)
+
     def test_kept_pre_migration_ai_meta_loses_download_hosts_to_rebuilt_high_traffic(self):
         sources = valid_sources()
         sources["meta_cursor"] = None
