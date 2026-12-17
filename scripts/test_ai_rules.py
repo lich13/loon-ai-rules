@@ -71,7 +71,25 @@ AI_DOWNLOAD_PARENTS = (
     "DOMAIN-SUFFIX,kiro.dev",
     "DOMAIN-SUFFIX,lmstudio.ai",
 )
-DOWNLOAD_DOMAINS = tuple(rule.split(",", 1)[1] for rule in generator.AI_DOWNLOAD_HOSTS)
+# The reviewed AI download hosts, written out independently of the generator constant.
+DOWNLOAD_DOMAINS = (
+    "us.aws.cdn.hf.co",
+    "us.gcp.cdn.hf.co",
+    "transfer.xethub.hf.co",
+    "cas-bridge.xethub.hf.co",
+    "cdn-lfs.hf.co",
+    "cdn-lfs-us-1.hf.co",
+    "cdn-lfs-eu-1.hf.co",
+    "downloads.cursor.com",
+    "anysphere-binaries.s3.us-east-1.amazonaws.com",
+    "downloads.claude.ai",
+    "persistent.oaistatic.com",
+    "windsurf-stable.codeiumdata.com",
+    "prod.download.desktop.kiro.dev",
+    "download.crew.kiro.dev",
+    "installers.lmstudio.ai",
+)
+DOWNLOAD_RULES = tuple(f"DOMAIN,{domain}" for domain in DOWNLOAD_DOMAINS)
 # Same-vendor sign-in, API and web hosts (and near misses) that must keep matching an AI list first.
 VENDOR_AI_DOMAINS = (
     "api.anthropic.com", "claude.ai", "child.downloads.claude.ai", "chatgpt.com", "cdn.oaistatic.com",
@@ -792,15 +810,15 @@ class AiDownloadHostTests(OfflineTestCase):
                 self.assertIn(first_hit(rules, domain), ("AI-Meta.list", "AI-Kelee.list"))
 
     def test_reviewed_download_hosts_are_exact_vendor_hosts_covered_by_ai(self):
+        self.assertEqual(len(DOWNLOAD_DOMAINS), 15)
+        self.assertEqual(len(set(DOWNLOAD_DOMAINS)), len(DOWNLOAD_DOMAINS))
         self.assertEqual(len(set(generator.AI_DOWNLOAD_HOSTS)), len(generator.AI_DOWNLOAD_HOSTS))
-        for host in ("us.aws.cdn.hf.co", "us.gcp.cdn.hf.co", "downloads.cursor.com", "downloads.claude.ai",
-                     "persistent.oaistatic.com", "anysphere-binaries.s3.us-east-1.amazonaws.com"):
-            self.assertIn(host, DOWNLOAD_DOMAINS)
+        self.assertEqual(set(generator.AI_DOWNLOAD_HOSTS), set(DOWNLOAD_RULES))
         for host in ("cas-server.xethub.hf.co", "hf.co", "huggingface.co", "cdn.oaistatic.com", "claude.ai"):
             self.assertNotIn(host, DOWNLOAD_DOMAINS)
         sources = valid_sources()
         before_split = generator.build_ai_meta(sources["meta_ai"], sources["meta_claude"], sources["meta_cursor"], [])
-        for rule in generator.AI_DOWNLOAD_HOSTS:
+        for rule in DOWNLOAD_RULES:
             with self.subTest(rule=rule):
                 self.assertTrue(rule.startswith("DOMAIN,"))
                 self.assertEqual(generator.parse_rule(rule), rule)
@@ -822,7 +840,7 @@ class AiDownloadHostTests(OfflineTestCase):
         warnings = []
         built = generator.build_rules(**valid_sources(), warnings=warnings)
         self.assert_download_hosts_hit(built, "HighTraffic.list")
-        for rule in generator.AI_DOWNLOAD_HOSTS:
+        for rule in DOWNLOAD_RULES:
             with self.subTest(rule=rule):
                 self.assertIn(rule, built["HighTraffic.list"])
                 self.assertNotIn(rule, built["AI-Meta.list"] + built["AI-Kelee.list"])
@@ -910,7 +928,7 @@ class AiDownloadHostTests(OfflineTestCase):
 
     def test_high_traffic_minimum_ignores_the_download_hosts(self):
         baseline = generator.build_rules(**valid_sources())["HighTraffic.list"]
-        others = len(set(baseline) - set(generator.AI_DOWNLOAD_HOSTS))
+        others = len(set(baseline) - set(DOWNLOAD_RULES))
         synthetic = [line for line in YOUTUBE_CORE if line.endswith(".example.invalid")]
         minimum = generator.MIN_RULES["HighTraffic.list"]
         for count, state in ((minimum - 1, "kept"), (minimum, "built")):
@@ -926,10 +944,10 @@ class AiDownloadHostTests(OfflineTestCase):
                     self.assertIn(f"too few rules after cross-list deduplication ({count})",
                                   failures["HighTraffic.list"])
                     self.assertEqual(set(rules["HighTraffic.list"]), set(PRE_MIGRATION_HIGH_TRAFFIC))
-                    self.assertGreaterEqual(count + len(generator.AI_DOWNLOAD_HOSTS), minimum)
+                    self.assertGreaterEqual(count + len(DOWNLOAD_RULES), minimum)
                 else:
                     self.assertNotIn("HighTraffic.list", failures)
-                    self.assertEqual(len(set(rules["HighTraffic.list"]) - set(generator.AI_DOWNLOAD_HOSTS)), count)
+                    self.assertEqual(len(set(rules["HighTraffic.list"]) - set(DOWNLOAD_RULES)), count)
 
     def test_kept_pre_migration_ai_meta_loses_download_hosts_to_rebuilt_high_traffic(self):
         sources = valid_sources()
@@ -961,7 +979,7 @@ class AiDownloadHostTests(OfflineTestCase):
             ai_meta = (output / "AI-Meta.list").read_text(encoding="utf-8")
             self.assertIn("# Additions: reviewed AI download hosts (moved out of AI-Meta / AI-Kelee).\n", high)
             self.assertIn("# Change: other entries already in AI-Meta / AI-Kelee are left there.\n", high)
-            for rule in generator.AI_DOWNLOAD_HOSTS:
+            for rule in DOWNLOAD_RULES:
                 self.assertIn(rule + "\n", high.split("\n\n", 1)[1])
             self.assertNotIn(CURSOR_EXTRA[1], ai_meta)
             self.assertNotIn("exact download host", ai_meta)
