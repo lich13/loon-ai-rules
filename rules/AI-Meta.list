@@ -1,7 +1,7 @@
 # Public routing rules for Loon and mihomo. Generated; do not edit.
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/35c897fd08a7e79cdc5b75a8a7a8057baa52284f/geo/geosite/classical/category-ai-!cn.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/35c897fd08a7e79cdc5b75a8a7a8057baa52284f/geo/geosite/classical/anthropic.list
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/35c897fd08a7e79cdc5b75a8a7a8057baa52284f/geo/geosite/classical/cursor.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/d03eb1d1a9bf8daa5017c98c02595cf00b24d31c/geo/geosite/classical/category-ai-!cn.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/d03eb1d1a9bf8daa5017c98c02595cf00b24d31c/geo/geosite/classical/anthropic.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/d03eb1d1a9bf8daa5017c98c02595cf00b24d31c/geo/geosite/classical/cursor.list
 # Attribution: MetaCubeX/meta-rules-dat; underlying domain data: v2fly/domain-list-community.
 # Licenses: https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE
 # https://github.com/v2fly/domain-list-community/blob/master/LICENSE
@@ -16,17 +16,21 @@
 # Change: reviewed AI download hosts are published in HighTraffic.list when it carries them; otherwise they stay here.
 # https://github.com/lich13/loon-ai-rules#ai-download-hosts
 # Change: use the audited Azure keyword + suffix compatibility rule.
-# Rules: 253
-# Content SHA-256: 4fa82b73345a21bba79fefd37ca58f3ceacee63555abf760404a514520c161e4
+# Rules: 256
+# Content SHA-256: 23b37b8eb1e6bacf76d7756ada89251e6ebac157837e445f2e63e19a13c0be89
 
 AND,((DOMAIN-KEYWORD,chatgpt-async-webps-prod-),(DOMAIN-SUFFIX,webpubsub.azure.com))
-DOMAIN,ai.google.dev
 DOMAIN,aicode.clients.google.com
 DOMAIN,aicode.clients6.google.com
+DOMAIN,aicode.googleapis.com
+DOMAIN,aida.googleapis.com
+DOMAIN,aisandbox-pa.googleapis.com
 DOMAIN,alkalicore-pa.clients.google.com
 DOMAIN,alkalicore-pa.clients6.google.com
 DOMAIN,alkalimakersuite-pa.clients.google.com
 DOMAIN,alkalimakersuite-pa.clients6.google.com
+DOMAIN,alkalimakersuiteapplets.pa.clients.google.com
+DOMAIN,alkalimakersuiteapplets.pa.clients6.google.com
 DOMAIN,anthropic-com.ghost.io
 DOMAIN,anthropic.auth0.com
 DOMAIN,anthropic.com.cdn.cloudflare.net
@@ -45,9 +49,12 @@ DOMAIN,copilot-telemetry.githubusercontent.com
 DOMAIN,copilot-workspace.githubnext.com
 DOMAIN,copilotprodattachments.blob.core.windows.net
 DOMAIN,daily-cloudcode-pa.googleapis.com
+DOMAIN,geller-pa.googleapis.com
 DOMAIN,geminiweb-pa.clients.google.com
 DOMAIN,geminiweb-pa.clients6.google.com
+DOMAIN,generativelanguage.googleapis.com
 DOMAIN,http-intake.logs.us5.datadoghq.com
+DOMAIN,labstailwind.pa.googleapis.com
 DOMAIN,notebooklm-pa.googleapis.com
 DOMAIN,notebooklm.googleapis.com
 DOMAIN,openai.qualtrics.com
@@ -58,18 +65,19 @@ DOMAIN,openaicom.imgix.net
 DOMAIN,openaicomproductionae4b.blob.core.windows.net
 DOMAIN,ppl-ai-file-upload.s3.amazonaws.com
 DOMAIN,pplx-res.cloudinary.com
+DOMAIN,proactivebackend-pa.googleapis.com
 DOMAIN,production-copilot-host-westus.webpubsub.azure.com
 DOMAIN,production-openaicom-storage.azureedge.net
+DOMAIN,robinfrontend-pa.googleapis.com
 DOMAIN,servd-anthropic-website.b-cdn.net
 DOMAIN,webchannel-alkalimakersuite-pa.clients.google.com
 DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com
 DOMAIN-SUFFIX,agentclientprotocol.com
+DOMAIN-SUFFIX,ai.dev
+DOMAIN-SUFFIX,ai.google.dev
 DOMAIN-SUFFIX,ai.meta.com
 DOMAIN-SUFFIX,ai.studio
-DOMAIN-SUFFIX,aicode.googleapis.com
-DOMAIN-SUFFIX,aida.googleapis.com
 DOMAIN-SUFFIX,aidemos.meta.com
-DOMAIN-SUFFIX,aisandbox-pa.googleapis.com
 DOMAIN-SUFFIX,aistudio.google.com
 DOMAIN-SUFFIX,ant.dev
 DOMAIN-SUFFIX,anthropic.com
@@ -153,13 +161,11 @@ DOMAIN-SUFFIX,flow.google
 DOMAIN-SUFFIX,flow.google.com
 DOMAIN-SUFFIX,g.ai
 DOMAIN-SUFFIX,gateway.ai.cloudflare.com
-DOMAIN-SUFFIX,geller-pa.googleapis.com
 DOMAIN-SUFFIX,gemini.google
 DOMAIN-SUFFIX,gemini.google.com
 DOMAIN-SUFFIX,gemini.gstatic.com
 DOMAIN-SUFFIX,gemma.ai
 DOMAIN-SUFFIX,generativeai.google
-DOMAIN-SUFFIX,generativelanguage.googleapis.com
 DOMAIN-SUFFIX,githubcopilot.com
 DOMAIN-SUFFIX,grazie.ai
 DOMAIN-SUFFIX,grazie.aws.intellij.net
@@ -182,7 +188,6 @@ DOMAIN-SUFFIX,kiro.dev
 DOMAIN-SUFFIX,kling.ai
 DOMAIN-SUFFIX,labs.google
 DOMAIN-SUFFIX,labs.google.com
-DOMAIN-SUFFIX,labstailwind.pa.googleapis.com
 DOMAIN-SUFFIX,langchain.com
 DOMAIN-SUFFIX,liveperson.net
 DOMAIN-SUFFIX,llama.com
@@ -236,12 +241,10 @@ DOMAIN-SUFFIX,plannotator.ai
 DOMAIN-SUFFIX,poe.com
 DOMAIN-SUFFIX,poecdn.net
 DOMAIN-SUFFIX,pplx.ai
-DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com
 DOMAIN-SUFFIX,qoder.com
 DOMAIN-SUFFIX,qwen.ai
 DOMAIN-SUFFIX,qwen.com
 DOMAIN-SUFFIX,qwenlm.ai
-DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com
 DOMAIN-SUFFIX,searchgpt.com
 DOMAIN-SUFFIX,sentry.io
 DOMAIN-SUFFIX,sider.ai
