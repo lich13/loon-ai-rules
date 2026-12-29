@@ -1,12 +1,12 @@
 # Public routing rules for Loon and mihomo. Generated; do not edit.
-# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/dbcd3b2df1bb1f71757472d013a1a701c40de16d/geo/geosite/classical/google.list
+# Source: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/c3dbd7350b5bb4ec507cd13aa0e1d6f0811014e4/geo/geosite/classical/google.list
 # Attribution: MetaCubeX/meta-rules-dat; underlying domain data: v2fly/domain-list-community.
 # Licenses: https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE
 # https://github.com/v2fly/domain-list-community/blob/master/LICENSE
 # Change: remove YouTube and Drive/Photos content (HighTraffic.list) and AI hosts (AI-Meta / AI-Kelee).
 # Change: drop two Google Play download regexes covered by published suffix rules.
-# Rules: 675
-# Content SHA-256: b9377d891e40e7050b419002c8431b57ff5dbc7887faf9889b3b3b1044ca246d
+# Rules: 689
+# Content SHA-256: f684c1c44d3d9bdc7445cbf4e7272fb2c4a986313cbffb67f885e0cb0f4f6ebc
 
 DOMAIN,apps5.oingo.com
 DOMAIN,avail.googleflights.net
@@ -682,4 +682,18 @@ DOMAIN-SUFFIX,xn--ngstr-lra8j.com
 DOMAIN-SUFFIX,xn--p8j9a0d9c9a.xn--q9jyb4c
 DOMAIN-SUFFIX,xn--qcka1pmc
 DOMAIN-SUFFIX,xplr.co
+DOMAIN-SUFFIX,youtube.co.it
+DOMAIN-SUFFIX,youtube.co.me
+DOMAIN-SUFFIX,youtube.co.ni
+DOMAIN-SUFFIX,youtube.co.nl
+DOMAIN-SUFFIX,youtube.co.rs
+DOMAIN-SUFFIX,youtube.com.cy
+DOMAIN-SUFFIX,youtube.com.kh
+DOMAIN-SUFFIX,youtube.ec
+DOMAIN-SUFFIX,youtube.hn
+DOMAIN-SUFFIX,youtube.id
+DOMAIN-SUFFIX,youtube.li
+DOMAIN-SUFFIX,youtubebrandcast.com
+DOMAIN-SUFFIX,youtubemusic.com
+DOMAIN-SUFFIX,youtubetv.com
 DOMAIN-SUFFIX,zukunftswerkstatt.de
